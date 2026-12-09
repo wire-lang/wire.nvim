@@ -1,0 +1,33 @@
+const WIDTH: uint = 8;
+
+/// The operations of the counter.
+enum Op: u<1> { Up, Down }
+
+struct Pair<T> {
+    first: T,
+    second: T,
+}
+
+#[top]
+module Top(en: in bool, op: in Op) -> (count: out u<WIDTH>, wrap: out bool) {
+    reg c: u<WIDTH> = 0;
+    c.next = if !en {
+        c
+    } else if op == Op::Up {
+        c +% 1
+    } else {
+        c -% 1
+    };
+    count = c;
+    wrap = en
+        && match op {
+            Op::Up => c == 255,
+            Op::Down => c == 0,
+        };
+    assert !wrap || en,
+        "wrap without enable";
+}
+
+fn double(x: uint) -> uint {
+    x * 2
+}

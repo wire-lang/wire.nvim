@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest supported release, the latest release, and nightly.
+        neovim: [v0.11.0, stable, nightly]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # nvim-treesitter's main branch needs Neovim 0.12, so the tests skip it
+      # on 0.11.
+      - uses: actions/checkout@v7
+        with:
+          repository: nvim-treesitter/nvim-treesitter
+          ref: main
+          path: deps/nvim-treesitter
+
+      - uses: actions/checkout@v7
+        with:
+          repository: nvim-treesitter/nvim-treesitter-textobjects
+          ref: main
+          path: deps/nvim-treesitter-textobjects
+
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: ${{ matrix.neovim }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+
+      - name: Install the tree-sitter CLI
+        run: npm install --global tree-sitter-cli
+
+      - name: Install wire
+        run: |
+          curl -fsSL https://github.com/wire-lang/wire/releases/latest/download/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Test
+        env:
+          WIRE_NVIM_TREESITTER: ${{ github.workspace }}/deps/nvim-treesitter
+          WIRE_NVIM_TEXTOBJECTS: ${{ github.workspace }}/deps/nvim-treesitter-textobjects
+        run: nvim --headless --clean --cmd 'set rtp^=.' -c 'luafile tests/run.lua'

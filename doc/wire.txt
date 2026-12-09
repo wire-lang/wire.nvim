@@ -1,0 +1,115 @@
+*wire.txt*  Support for the Wire hardware description language
+
+==============================================================================
+CONTENTS                                                       *wire.nvim*
+
+  1. Introduction ............................................ |wire-intro|
+  2. Installing .............................................. |wire-install|
+  3. The parser .............................................. |wire-parser|
+  4. The language server ..................................... |wire-lsp|
+  5. Health check ............................................ |wire-health|
+
+==============================================================================
+1. INTRODUCTION                                                   *wire-intro*
+
+wire.nvim supports Wire, a hardware description language:
+
+- Files whose names end in `.wire` get the filetype `wire`.
+- A `wire` buffer gets 'commentstring', 'comments' and an indentation of
+  4 spaces.
+- With the parser installed, highlighting, folds, indentation and text
+  objects come from the tree-sitter-wire grammar.
+- |lsp-config| `wire` runs `wire lsp`, the language server built into the
+  Wire compiler.
+
+It needs Neovim 0.11 or later.
+
+==============================================================================
+2. INSTALLING                                                   *wire-install*
+
+With lazy.nvim: >lua
+    { 'wire-lang/wire.nvim' }
+<
+lazy.nvim runs |:WireInstallParser| when it installs or updates the plugin.
+
+With |vim.pack|, add a |PackChanged| hook before the plugin: >lua
+    vim.api.nvim_create_autocmd('PackChanged', {
+      callback = function(ev)
+        local data = ev.data
+        if data.spec.name == 'wire.nvim'
+            and (data.kind == 'install' or data.kind == 'update') then
+          if not data.active then
+            vim.cmd.packadd('wire.nvim')
+          end
+          require('wire').install_parser()
+        end
+      end,
+    })
+
+    vim.pack.add({ 'https://github.com/wire-lang/wire.nvim' })
+<
+With any other plugin manager, run |:WireInstallParser| after installing or
+updating the plugin.
+
+==============================================================================
+3. THE PARSER                                                    *wire-parser*
+
+The plugin pins a commit of the grammar, the one its queries are written for.
+
+                                                          *:WireInstallParser*
+:WireInstallParser
+    Installs the pinned grammar. With the main branch of nvim-treesitter
+    installed, it installs through nvim-treesitter. Without it, it builds the
+    grammar with the tree-sitter CLI into the plugin's `parser` directory,
+    which needs `git`, `tree-sitter` and a C compiler on `PATH`.
+
+                                                       *wire.install_parser()*
+require('wire').install_parser({opts})
+    Does what |:WireInstallParser| does. With `opts.wait` set, it returns once
+    the install has finished, and raises its error.
+
+The plugin registers the grammar with nvim-treesitter, so `:TSInstall wire`
+and `:TSUpdate` install it too. To list `wire` among the parsers
+nvim-treesitter installs at startup, load wire.nvim before nvim-treesitter
+reads its list. With lazy.nvim, make wire.nvim a dependency of
+nvim-treesitter.
+
+With a parser installed, a `wire` buffer:
+
+- starts highlighting with |vim.treesitter.start()|;
+- gets |vim.treesitter.foldexpr()| as 'foldexpr', for a 'foldmethod' of
+  "expr", which the plugin leaves to you;
+- with nvim-treesitter installed, gets its indentation as 'indentexpr'.
+  Without it, 'autoindent' keeps the previous line's indentation.
+
+The `textobjects` query gives nvim-treesitter-textobjects functions (modules,
+pipelines and functions), classes (structs, enums, interfaces and domains),
+conditionals, loops, blocks, calls, returns, statements, assignments,
+comments and parameters (ports, arguments and list elements).
+
+==============================================================================
+4. THE LANGUAGE SERVER                                              *wire-lsp*
+
+Enable the configuration: >lua
+    vim.lsp.enable('wire')
+<
+It runs the `wire` on your `PATH`. The plugin never installs one. To run
+another: >lua
+    vim.lsp.config('wire', { cmd = { '/path/to/wire', 'lsp' } })
+<
+The root is the nearest directory with a `wire.toml`, which marks a spool,
+else the nearest with `.git`. A file outside both gets a server with no root.
+
+==============================================================================
+5. HEALTH CHECK                                                  *wire-health*
+
+`:checkhealth wire` reports:
+
+- the Neovim version;
+- whether `wire` is on `PATH`, and its version;
+- whether the configuration `wire` is enabled;
+- whether a parser for `wire` is installed, and the commit it was built from
+  where the installer recorded one;
+- whether each query the plugin ships parses.
+
+ vim:tw=78:ts=8:noet:ft=help:norl:

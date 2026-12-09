@@ -1,0 +1,21 @@
+[
+  (module_item)
+  (extern_module_item)
+  (pipeline_item)
+  (function_item)
+  (struct_item)
+  (enum_item)
+  (interface_item)
+  (domain_item)
+  (const_item)
+  (block)
+  (match_block)
+  (port_list)
+  (parameters)
+  (arguments)
+  (array_expression)
+  (field_initializer_list)
+  (use_list)
+  (block_comment)
+  (use_declaration)+
+] @fold
