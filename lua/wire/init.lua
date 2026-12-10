@@ -5,7 +5,7 @@ local M = {}
 --- The grammar commit the queries are written for.
 M.grammar = {
   url = 'https://github.com/wire-lang/tree-sitter-wire',
-  revision = '67ff4537700018564240364fa413da8d3f63b5b6',
+  revision = '644719c63338bfd0cdcc459d5eb8d0e0532b7254',
 }
 
 --- The query files the plugin ships.
